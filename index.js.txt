@@ -1,0 +1,39 @@
+const { Client, LocalAuth } = require('whatsapp-web.js');
+const qrcode = require('qrcode-terminal');
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+const express = require('express');
+
+// هاد الجزء ضروري باش السيرفر يبقى فايق
+const app = express();
+app.get('/', (req, res) => res.send('Bot is running!'));
+app.listen(process.env.PORT || 8080);
+
+// حط الساروت ديالك بلاصة هاد الجملة
+const genAI = new GoogleGenerativeAI("هنا_حط_API_KEY_ديالك");
+const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+
+const client = new Client({
+    authStrategy: new LocalAuth(),
+    puppeteer: { 
+        args: ['--no-sandbox', '--disable-setuid-sandbox'] 
+    }
+});
+
+client.on('qr', (qr) => {
+    console.log('--- SCAN ME ---');
+    qrcode.generate(qr, {small: true});
+});
+
+client.on('ready', () => console.log('البوت خدام دابا!'));
+
+client.on('message', async (msg) => {
+    try {
+        const result = await model.generateContent(msg.body);
+        const response = await result.response;
+        msg.reply(response.text());
+    } catch (e) {
+        console.log("Error");
+    }
+});
+
+client.initialize();
